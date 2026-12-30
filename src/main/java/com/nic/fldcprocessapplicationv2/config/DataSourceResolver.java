@@ -12,6 +12,9 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
 @Component
 public class DataSourceResolver {
 
@@ -62,6 +65,8 @@ public class DataSourceResolver {
                         OperationType operationType) {
 
                 if (distCode == null || operationType == null) {
+                        log.warn("Missing DataSourceResolver input: dist_code={}, operation_type={}",
+                                        distCode, operationType);
                         throw new IllegalArgumentException(
                                         "District code and operation type are required");
                 }
@@ -70,11 +75,13 @@ public class DataSourceResolver {
                 boolean isZone2 = ZONE2_DISTRICTS.contains(distCode);
 
                 if (isZone1 && isZone2) {
+                        log.error("District mapped to multiple zones: dist_code={}", distCode);
                         throw new IllegalArgumentException(
                                         "District mapped to multiple zones: " + distCode);
                 }
 
                 if (!isZone1 && !isZone2) {
+                        log.warn("Invalid district code requested: dist_code={}", distCode);
                         throw new IllegalArgumentException(
                                         "Invalid district code: " + distCode);
                 }
@@ -94,14 +101,19 @@ public class DataSourceResolver {
                         Integer distCode,
                         OperationType operationType) {
                 DataSource dataSource = getDataSource(distCode, operationType);
-                return jdbcTemplateCache.computeIfAbsent(dataSource, NamedParameterJdbcTemplate::new);
+                return jdbcTemplateCache.computeIfAbsent(dataSource, ds -> {
+                        log.debug("Caching NamedParameterJdbcTemplate for dist_code={}, operation_type={}",
+                                        distCode, operationType);
+                        return new NamedParameterJdbcTemplate(ds);
+                });
         }
 
         public TransactionTemplate getWriteTransactionTemplate(Integer distCode) {
                 DataSource writeDataSource = getDataSource(distCode, OperationType.WRITE);
-                return transactionTemplateCache.computeIfAbsent(
-                                writeDataSource,
-                                ds -> new TransactionTemplate(new DataSourceTransactionManager(ds)));
+                return transactionTemplateCache.computeIfAbsent(writeDataSource, ds -> {
+                        log.debug("Caching write TransactionTemplate for dist_code={}", distCode);
+                        return new TransactionTemplate(new DataSourceTransactionManager(ds));
+                });
         }
 
         // Consolidated DataSource

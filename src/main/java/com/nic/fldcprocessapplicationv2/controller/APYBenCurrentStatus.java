@@ -16,10 +16,12 @@ import com.nic.fldcprocessapplicationv2.service.APYBenStatusService;
 import com.nic.fldcprocessapplicationv2.util.ValidAadhaarChecker;
 
 import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/v1/workflow/status")
 public class APYBenCurrentStatus {
@@ -37,9 +39,14 @@ public class APYBenCurrentStatus {
                 UUID family_id = familyDistrictRequest.getFamily_id();
                 Integer lgd_district_code = familyDistrictRequest.getLgd_district_code();
 
+                log.info("getMemberAnnapurnaCount requested: family_id={}, dist_code={}",
+                                family_id, lgd_district_code);
+
                 boolean is_exists = apyBenStatusService.existsByDistrict(family_id.toString(), lgd_district_code);
 
                 if (!is_exists) {
+                        log.warn("Family not found in district: family_id={}, dist_code={}",
+                                        family_id, lgd_district_code);
                         return ResponseEntity.status(HttpStatus.OK)
                                         .body(ApiResponse.error(HttpStatus.OK,
                                                         "The Family Doesn't Exist on District " + lgd_district_code));
@@ -87,6 +94,9 @@ public class APYBenCurrentStatus {
                                 ? apyBenStatusRequest.getSearch_value().trim()
                                 : null;
 
+                log.info("getAPYBenCurrentStatus requested: dist_code={}, search_type={}",
+                                lgd_district_code, search_type);
+
                 // Validations in Search Field
                 if (search_type.equalsIgnoreCase("MOB")) {
                         if (search_value == null || !search_value.matches("\\d{10}")) {
@@ -131,10 +141,15 @@ public class APYBenCurrentStatus {
                                 search_type, search_value, lgd_district_code);
 
                 if (result == null || result.isEmpty()) {
+                        log.info("No member status found: dist_code={}, search_type={}",
+                                        lgd_district_code, search_type);
                         return ResponseEntity.status(HttpStatus.OK)
                                         .body(ApiResponse.error(HttpStatus.OK,
                                                         "No member found for " + search_type + ": " + search_value));
                 }
+
+                log.info("Member status fetched: dist_code={}, search_type={}, result_count={}",
+                                lgd_district_code, search_type, result.size());
 
                 return ResponseEntity.status(HttpStatus.OK)
                                 .body(ApiResponse.success(HttpStatus.OK, "Member status fetched successfully", result));

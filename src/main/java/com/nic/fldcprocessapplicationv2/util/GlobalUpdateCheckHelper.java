@@ -10,6 +10,9 @@ import org.springframework.stereotype.Component;
 import com.nic.fldcprocessapplicationv2.config.DataSourceResolver;
 import com.nic.fldcprocessapplicationv2.config.DataSourceResolver.OperationType;
 
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
 @Component
 public class GlobalUpdateCheckHelper {
 
@@ -70,7 +73,10 @@ public class GlobalUpdateCheckHelper {
 
         sql.append(" )");
 
-        return queryExists(distCode, operationType, sql.toString(), params);
+        boolean exists = queryExists(distCode, operationType, sql.toString(), params);
+        log.debug("checkingExistingStateFamily: dist_code={}, family_id={}, local_body_code={}, role_ids={}, exists={}",
+                distCode, familyId, localBodyCode, roleIds, exists);
+        return exists;
     }
 
     public boolean checkingExistingStateMembers(
@@ -122,6 +128,9 @@ public class GlobalUpdateCheckHelper {
 
         sql.append(" )");
 
-        return queryExists(distCode, operationType, sql.toString(), params);
+        boolean exists = queryExists(distCode, operationType, sql.toString(), params);
+        log.debug("checkingExistingStateMembers: dist_code={}, family_id={}, member_id={}, local_body_code={}, role_ids={}, exists={}",
+                distCode, familyId, memberId, localBodyCode, roleIds, exists);
+        return exists;
     }
 }
